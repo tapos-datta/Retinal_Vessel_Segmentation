@@ -32,7 +32,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from stage6b_summary import SEEDS, fives, lodo
-from visualize_enhancement import GRID, INK, MUTED
+INK, MUTED, GRID = "#1f1f1e", "#6b6a63", "#e4e3dd"
 
 VARIANTS = ["rgb", "clahe", "hybrid", "enh3", "hybrid_weber"]
 PANELS = [("lodo", "LODO: mean Dice over the 4 held-out datasets"), ("fives", "FIVES: Dice over 792 external images")]
@@ -170,13 +170,19 @@ def draw(axes, panels, data, ylims):
     return means, rk
 
 
-def save(fig, caption, out, name):
+def save(fig, caption, out, name, report_name=None):
+    out.mkdir(parents=True, exist_ok=True)
+    if report_name:
+        rdir = Path(__file__).resolve().parent / "report" / "figures"
+        if rdir.is_dir():
+            fig.tight_layout(w_pad=3, h_pad=2.5)
+            fig.savefig(rdir / f"{report_name}.png", dpi=180, bbox_inches="tight")
+            print(f"written clean report figure to {rdir}/{report_name}.png")
     wrapped = textwrap.fill(caption, 150)
     n_lines = wrapped.count("\n") + 1
     bottom = (0.16 * n_lines + 0.12) / fig.get_figheight()
     fig.tight_layout(rect=(0, bottom, 1, 1), w_pad=3, h_pad=2.5)
     fig.text(0.01, bottom - 0.01, wrapped, ha="left", va="top", fontsize=8.5, color=INK)
-    out.mkdir(parents=True, exist_ok=True)
     fig.savefig(out / f"{name}.png", dpi=150)
     plt.close(fig)
     (out / f"{name}_caption.md").write_text(caption + "\n")
@@ -241,7 +247,7 @@ def main():
         f"Order by mean: {orders}. Values from results/stage6b/summary.md and results/stage7/summary.md, recomputed "
         "from the run folders."
     )
-    save(fig, caption, out, "results_lodo_vs_external")
+    save(fig, caption, out, "results_lodo_vs_external", report_name="fig_lodo_vs_external")
     for p in data:
         print(f"{p:5}: " + "  ".join(f"{v} {means[p][v]:.4f} (#{rk[p][v]})" for v in VARIANTS))
 

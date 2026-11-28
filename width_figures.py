@@ -85,6 +85,8 @@ def w0():
     axes[-1].axis("off")
     h, l = axes[0].get_legend_handles_labels()
     axes[-1].legend(h, l, frameon=False, loc="center", title="variant")
+    axes[3].tick_params(axis="x", labelbottom=True)
+    axes[3].set_xlabel("k: erode (−) or dilate (+) by k px")
     for ax in axes[4:7]:
         ax.set_xlabel("k: erode (−) or dilate (+) by k px")
     axes[0].set_ylabel("Dice change vs k = 0")
@@ -128,8 +130,10 @@ def w1():
         ax.axhline(k0, color="#999999", lw=1.2, ls=":", label="rgb, k = 0")
         ax.axvline(label_w, color="#c0392b", lw=1.4, label="median label w")
         best = int(np.argmax(ys))
-        ax.annotate(f"{ys[best]:.3f}", (GRID[best], ys[best]), textcoords="offset points", xytext=(0, 6),
-                    ha="center", fontsize=8)
+        off = {"DRIVE": (10, -14), "FIVES": (-14, 7)}.get(ds, (0, 6))
+        ax.annotate(f"{ys[best]:.3f}", (GRID[best], ys[best]), textcoords="offset points", xytext=off,
+                    ha="center", fontsize=8,
+                    bbox=dict(boxstyle="square,pad=0.12", fc="white", ec="none", alpha=0.88))
         ax.set_xscale("log")
         ax.set_xticks(GRID); ax.set_xticklabels(GRID_TAGS); ax.minorticks_off()
         ax.set_title(ds)
