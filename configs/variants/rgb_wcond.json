@@ -1,0 +1,1 @@
+{"extends": "../base.json", "_note": "Width test W1: rgb plus FiLM conditioning on the label width; training labels re-drawn at a random width factor (log-uniform 0.6-1.6).", "model": {"enhancement": "rgb", "width_cond": true}, "data": {"width_render": [0.6, 1.6]}}

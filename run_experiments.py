@@ -23,6 +23,10 @@ Plans (see PROTOCOL.md for the reasoning):
     stage6_fives  Same 4 variants trained on all 113 images (seed 1), then tested on FIVES (exploratory)
     stage6b  Confirm hybrid_weber: LODO seeds 2 and 3 (8 new runs)
     stage6b_fives  hybrid_weber on all 113 images, seeds 2 and 3, each then tested on FIVES (2 new runs)
+    stage7_rav    Independent external test: the frozen `all` models of 5 variants (3 seeds) on RAV, once
+    stage7_avseg  The same 15 models on Fundus-AVSeg, once (no training in either plan)
+    smoke_w1 Short check of the width-conditioned model (1 fold, 60 iterations)
+    w1       Width test W1: rgb_wcond on LODO (3 seeds) and all (3 seeds), 15 runs; then width_w1_test.py
 """
 import argparse
 import subprocess
@@ -33,6 +37,7 @@ from pathlib import Path
 from u2nete.utils import load_config, load_json
 
 STAGE6 = ["hybrid_masknorm", "hybrid_rg", "hybrid_floor", "hybrid_weber"]
+STAGE7 = ["rgb", "hybrid", "clahe", "enh3", "hybrid_weber"]
 
 PLANS = {
     "smoke": [("hybrid_scale_strong", "lodo", [0], [1], ["train.iterations=300", "train.val_every=150"]),
@@ -61,13 +66,21 @@ PLANS = {
     # stage 6b: seed 1 exists from stage 6 and is skipped, so these train seeds 2 and 3 only
     "stage6b": [("hybrid_weber", "lodo", None, [1, 2, 3], [])],
     "stage6b_fives": [("hybrid_weber", "all", None, [1, 2, 3], [])],
+    # stage 7: every model already exists, so these plans only run the external test (rule in PROTOCOL.md)
+    "stage7_rav": [(v, "all", None, [1, 2, 3], []) for v in STAGE7],
+    "stage7_avseg": [(v, "all", None, [1, 2, 3], []) for v in STAGE7],
+    # width test W1 (rule in PROTOCOL.md): train only; width_w1_test.py does all the testing
+    "smoke_w1": [("rgb_wcond", "lodo", [1], [1], ["train.iterations=60", "train.val_every=30"])],
+    "w1": [("rgb_wcond", "lodo", None, [1, 2, 3], []), ("rgb_wcond", "all", None, [1, 2, 3], [])],
 }
 
 # plans whose models are also tested on an external pool: (pool folder, output sub-folder in each run)
 EXTERNAL = {"stage3": ("data/external_FIVES", "external_FIVES"),
             "stage5": ("data/external_FIVES", "external_FIVES"),
             "stage6_fives": ("data/external_FIVES", "external_FIVES"),
-            "stage6b_fives": ("data/external_FIVES", "external_FIVES")}
+            "stage6b_fives": ("data/external_FIVES", "external_FIVES"),
+            "stage7_rav": ("data/external_RAV", "external_RAV"),
+            "stage7_avseg": ("data/external_AVSEG", "external_AVSEG")}
 
 # rough minutes per run on an M2 Pro (12k iterations max at 0.42 s/it with scale normalization, 0.87 s/it
 # without; early stopping usually ends sooner; includes validation and the 8-fold TTA test)
@@ -89,7 +102,8 @@ def expand(plan_rows, out, external=None):
                 d = run_dir(variant, split, all_folds[f]["name"], seed, out)
                 # trained = its test summary exists (or, with no internal test set, train_summary.json);
                 # done = trained and the external test (if the plan has one) is finished too
-                trained = ((d / "test" / "summary.json").exists() if all_folds[f]["test"]
+                wcond = load_config(Path("configs/variants") / f"{variant}.json")["model"].get("width_cond")
+                trained = ((d / "test" / "summary.json").exists() if all_folds[f]["test"] and not wcond
                            else (d / "train_summary.json").exists())
                 ext_done = external is None or (d / external[1] / "summary.json").exists()
                 jobs.append({"variant": variant, "split": str(split_file), "fold": f, "seed": seed,
@@ -111,7 +125,7 @@ def main():
     rows = PLANS[args.plan] if args.plan else [(v, args.split, None, args.seeds, []) for v in args.variants or []]
     if not rows:
         ap.error("give --plan or --variants")
-    out = "runs_smoke" if args.plan in ("smoke", "smoke_v3", "smoke_s6") else args.out
+    out = "runs_smoke" if args.plan in ("smoke", "smoke_v3", "smoke_s6", "smoke_w1") else args.out
     external = EXTERNAL.get(args.plan)
     if external and not (Path(external[0]) / "metadata.csv").exists():
         ap.error(f"{external[0]}/metadata.csv not found: run prepare_data.py --layout fives first (README, stage 3)")

@@ -8,6 +8,15 @@ from .models.U2NetE import U2NetE
 
 
 def build_model(model_cfg: dict) -> torch.nn.Module:
+    model = _build(model_cfg)
+    if model_cfg.get("width_cond"):  # width test W1: FiLM conditioning of the decoder on the label width
+        from .width import WidthFiLM
+        model.wfilm = WidthFiLM()
+        model.wfilm.attach(model.u2net)
+    return model
+
+
+def _build(model_cfg: dict) -> torch.nn.Module:
     enh = model_cfg["enhancement"]
     custom = enh in ("v2", "v3")
     model = U2NetE(

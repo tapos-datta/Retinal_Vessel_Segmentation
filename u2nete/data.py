@@ -1,5 +1,6 @@
 """Loading the pooled dataset, scale normalization, preprocessing and patch sampling."""
 import csv
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -21,6 +22,7 @@ class Sample:
     fov: np.ndarray        # uint8 {0,1} at working scale
     scale: float           # working / original
     orig_shape: tuple      # (H, W) of the original image
+    fov_diameter: float = 0.0  # FOV diameter at working scale (from metadata)
 
 
 def load_metadata(pool_dir):
@@ -89,7 +91,7 @@ def iter_samples(ids, pool_dir, data_cfg, meta=None):
             img_s = fov_normalize(img_s, fov_s)
         elif data_cfg.get("mask_fov", False):
             img_s = fov_mask_image(img_s, fov_s)
-        yield Sample(i, meta[i]["dataset"], img_s, gt_s, fov_s, s, gt.shape)
+        yield Sample(i, meta[i]["dataset"], img_s, gt_s, fov_s, s, gt.shape, float(meta[i]["fov_diameter"]) * s)
 
 
 def preprocess(img: np.ndarray, mode: str) -> np.ndarray:
@@ -129,6 +131,13 @@ class PatchDataset(Dataset):
         self.length = length
         self.base_seed = seed
         self.rng = np.random.default_rng(seed)
+        # width test W1: labels re-drawn at a random width factor; the model is told the real width it gets
+        wr = cfg["data"].get("width_render")
+        self.width_render = tuple(wr) if wr else None
+        if self.width_render:
+            if self.paired or self.full_image_prob > 0:
+                raise ValueError("width_render works only with plain patch training")
+            self._init_width(cfg)
 
         by_ds = {}
         for k, s in enumerate(self.samples):
@@ -139,6 +148,29 @@ class PatchDataset(Dataset):
         for s in self.samples:
             ys, xs = np.nonzero(s.fov[::4, ::4])
             self.centres.append(np.stack([ys * 4, xs * 4], 1))
+
+    def _init_width(self, cfg):
+        from .width import S_GRID, relative_width, render, render_maps
+        self.maps = [render_maps(s.gt) for s in self.samples]
+        pool = Path(cfg["data"]["pool"])
+        pool = pool if pool.is_absolute() else Path(__file__).resolve().parents[1] / pool
+        cache_file = pool / "width_lut.json"   # real label width at each S_GRID factor; labels only, so shared by all runs
+        cache = json.loads(cache_file.read_text()) if cache_file.exists() else {}
+        changed = False
+        self.luts = []
+        for s, (dq, rq) in zip(self.samples, self.maps):
+            key = f"{s.id}@{s.scale:.4f}"
+            if key not in cache:
+                cache[key] = [relative_width(render(dq, rq, f), s.fov, s.fov_diameter) for f in S_GRID]
+                changed = True
+            self.luts.append(np.array(cache[key], dtype=np.float64))
+        if changed:
+            cache_file.write_text(json.dumps(cache, indent=0))
+        self.s_grid = np.log(np.array(S_GRID))
+
+    def width_at(self, k, factor):
+        """Real relative label width (x1000) of sample k re-drawn at `factor`, interpolated in log factor."""
+        return float(np.interp(np.log(factor), self.s_grid, self.luts[k]))
 
     def worker_init(self, worker_id):
         info = torch.utils.data.get_worker_info()
@@ -170,6 +202,12 @@ class PatchDataset(Dataset):
             m = int(p * 0.75)
             cy, cx = self.centres[k][rng.integers(len(self.centres[k]))]
             img, gt, fov = (self._crop(a, int(cy), int(cx), m) for a in (s.image, s.gt, s.fov))
+            if self.width_render:
+                from .width import log_uniform, render
+                factor = log_uniform(rng, *self.width_render)
+                dq, rq = (self._crop(a, int(cy), int(cx), m) for a in self.maps[k])
+                gt = render(dq, rq, factor)
+                width = self.width_at(k, factor)
             img, gt, fov = geometric(img, gt, fov, rng, self.rotate_deg, self.scale_range)
             o = (img.shape[0] - p) // 2
             img, gt, fov = img[o:o + p, o:o + p], gt[o:o + p, o:o + p], fov[o:o + p, o:o + p]
@@ -179,6 +217,8 @@ class PatchDataset(Dataset):
             img[fov == 0] = 0
         gt_t = torch.from_numpy(gt.astype(np.float32))[None]
         fov_t = torch.from_numpy(fov.astype(np.float32))[None]
+        if self.width_render:
+            return to_tensor(preprocess(img, self.preproc)), gt_t, fov_t, torch.tensor(width, dtype=torch.float32)
         if self.paired:
             # second view of the same patch for the enhancement-consistency loss
             img_b = photometric_shift(img, rng)

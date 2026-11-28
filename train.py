@@ -36,12 +36,20 @@ def lr_at(it, cfg):
     return t["lr"] * (0.01 + 0.99 * 0.5 * (1 + math.cos(math.pi * min(1.0, progress))))
 
 
+_VAL_WIDTH = {}
+
+
 @torch.no_grad()
 def validate(model, samples, cfg, device):
     """Mean FOV Dice over validation images at working scale (no TTA, for speed)."""
     model.eval()
     scores = {}
     for s in samples:
+        if hasattr(model, "wfilm"):  # validate each image at its own label width (measured once)
+            from u2nete.width import relative_width
+            if s.id not in _VAL_WIDTH:
+                _VAL_WIDTH[s.id] = relative_width(s.gt, s.fov, s.fov_diameter)
+            model.wfilm.set_width(_VAL_WIDTH[s.id])
         prob = predict_sample(model, s, cfg, device, tta=False, to_original=False)
         scores[s.id] = compute(prob, s.gt, s.fov, cfg["inference"]["threshold"], with_cldice=False)["dice"]
     model.train()
@@ -127,6 +135,8 @@ def main():
     while it < total:
         batch = next(batches)
         imgs, gts, fovs = batch[:3]
+        if hasattr(model, "wfilm"):
+            model.wfilm.set_width(batch[3])
         for g in opt.param_groups:
             g["lr"] = lr_at(it, cfg)
         nb = device.type == "cuda"
@@ -197,7 +207,9 @@ def main():
     save_json({"stopped_at": it, "best_val_dice": best, "minutes": round((time.time() - t0) / 60, 1)},
               out / "train_summary.json")
 
-    if not args.no_test and fold["test"]:  # the 'all' split has no internal test set
+    if cfg["model"].get("width_cond"):
+        print("width-conditioned model: tested by width_w1_test.py, not by the standard test step")
+    elif not args.no_test and fold["test"]:  # the 'all' split has no internal test set
         from evaluate import evaluate_run
         evaluate_run(out, tta=cfg["inference"].get("tta_test", True))
 
