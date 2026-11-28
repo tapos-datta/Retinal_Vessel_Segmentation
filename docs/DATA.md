@@ -29,6 +29,11 @@ model trained on public datasets. Two other candidates could not be obtained dur
 **IOSTAR** (the download page reported a fault and asks users to e-mail the authors) and **DR HAGIS**
 (the page did not load).
 
+`data/external_RAV/MANIFEST.sha256` (618 files) and `data/external_AVSEG/MANIFEST.sha256` (300 files)
+list the SHA-256 of the prepared stage 7 sets (images, masks and FOV masks) and are checked the same
+way as the training pool manifest (section 2). Unlike the other two manifests, they were written after
+the stage 7 test, from the copy synced back from the GPU server.
+
 ---
 
 ## 2. How the training pool was built

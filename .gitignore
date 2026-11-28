@@ -12,9 +12,11 @@ data/external_FIVES/*
 !data/external_RAV/
 data/external_RAV/*
 !data/external_RAV/metadata.csv
+!data/external_RAV/MANIFEST.sha256
 !data/external_AVSEG/
 data/external_AVSEG/*
 !data/external_AVSEG/metadata.csv
+!data/external_AVSEG/MANIFEST.sha256
 
 # ---------------------------------------------------------------- model weights and scratch runs
 runs/**/*.pt
