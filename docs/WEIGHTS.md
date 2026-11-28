@@ -3,7 +3,7 @@
 This archive holds the 15 checkpoints used to produce every figure in the
 [Retinal_Vessel_Segmentation](https://github.com/tapos-datta/Retinal_Vessel_Segmentation) repository: seed 1 of the three
 main variants, on each of the four leave-one-dataset-out folds and on the `all` split used for the
-external FIVES test.
+external tests (FIVES, and RAV and Fundus-AVSeg in stage 7).
 
 Download it from the repository's
 [Releases](https://github.com/tapos-datta/Retinal_Vessel_Segmentation/releases) page:
@@ -29,7 +29,7 @@ runs/<variant>/<split>/<fold>/seed1/
 | `lodo/lodo_DRIVE` | the other three datasets | all 20 DRIVE images |
 | `lodo/lodo_HRF` | the other three datasets | all 45 HRF images |
 | `lodo/lodo_STARE` | the other three datasets | all 20 STARE images |
-| `all/all` | all 113 pooled images | the 792 external FIVES images |
+| `all/all` | all 113 pooled images | the external sets: 792 FIVES, 206 RAV and 100 Fundus-AVSeg images |
 
 A checkpoint must be used with the matching fold. Running a LODO checkpoint on the dataset it was
 trained on measures nothing.
@@ -62,8 +62,8 @@ No checkpoint is needed to check a published number: every run folder in the rep
 
 ## Terms
 
-These weights were trained on DRIVE, STARE, CHASE_DB1, HRF and FIVES, which are released for
-research use. **The weights are therefore for research use, under the same restrictions as the
+These weights were trained on DRIVE, STARE, CHASE_DB1 and HRF, which are released for research use.
+FIVES, RAV and Fundus-AVSeg were used only for testing, never for training or checkpoint selection. **The weights are therefore for research use, under the same restrictions as the
 training data.** The Apache 2.0 licence of the source repository covers the code and documentation
 and does **not** extend to these files. See `docs/DATA.md` for each dataset's terms.
 
