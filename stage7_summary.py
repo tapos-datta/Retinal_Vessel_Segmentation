@@ -1,7 +1,7 @@
 """Stage 7 summary: independent external test on RAV and Fundus-AVSeg (rule in PROTOCOL.md, fixed 2026-11-26).
 
 Reads runs/<variant>/all/all/seed<k>/external_<DS>/per_image.csv for the five frozen models, applies the
-pre-registered rule and writes results/stage7/summary.md plus by-group tables. Changes nothing it reads.
+pre-specified rule and writes results/stage7/summary.md plus by-group tables. Changes nothing it reads.
 """
 import csv
 from pathlib import Path
@@ -87,7 +87,7 @@ def main():
 
     q1 = [diff[("hybrid_weber", ds)] for ds in DATASETS]
     q2 = [diff[("hybrid", ds)] for ds in DATASETS]
-    lines += ["", "## Decision (pre-registered rule)", "",
+    lines += ["", "## Decision (pre-specified rule)", "",
               f"- Q1 `hybrid_weber` − `rgb`: RAV {q1[0]:+.4f}, AVSEG {q1[1]:+.4f} → **{rule_q1(q1)}**",
               f"- Q2 `hybrid` − `rgb`: RAV {q2[0]:+.4f}, AVSEG {q2[1]:+.4f} → **{rule_q2(q2)}**",
               "", "Caveat: RAV labels were made by correcting the output of a model trained on public datasets, "

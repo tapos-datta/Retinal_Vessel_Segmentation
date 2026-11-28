@@ -13,7 +13,7 @@ Seed mean = mean over seeds of the per-seed image-mean Dice.
 | `enh3` | 0.8425 | 0.0037 | +0.0073 | 1.2e-13 | 0.8988 | 0.0020 | -0.0017 | 0.1 |
 | `hybrid_weber` | 0.8399 | 0.0025 | +0.0047 | 3.5e-05 | 0.9007 | 0.0019 | +0.0003 | 0.95 |
 
-## Decision (pre-registered rule)
+## Decision (pre-specified rule)
 
 - Q1 `hybrid_weber` − `rgb`: RAV +0.0047, AVSEG +0.0003 → **no difference**
 - Q2 `hybrid` − `rgb`: RAV +0.0087, AVSEG -0.0039 → **mixed**

@@ -1,4 +1,4 @@
-# Evaluation Protocol and Pre-registered Decision Rules (`v2`)
+# Evaluation Protocol and Pre-specified Decision Rules (`v2`)
 
 Two claims in this study depend on procedure rather than on code: that every result follows one
 evaluation protocol, and that every decision stage had its pass mark written down **before** the
@@ -50,7 +50,7 @@ score. The recipe was fixed once and then run.
 
 ---
 
-## 2. Pre-registered decision rules
+## 2. Pre-specified decision rules
 
 Before every stage that made a decision, the pass mark was written into the project's internal
 protocol document with its date, and was not changed afterwards. A small summary script then applied
@@ -89,7 +89,7 @@ The outcome was the first branch. The follow-up was therefore not run.
 
 ---
 
-## 3. What "pre-registered" does and does not buy here
+## 3. What "pre-specified" does and does not buy here
 
 The rules fix the pass mark, not the interpretation. Three limits apply to every confirmed result in
 this repository:

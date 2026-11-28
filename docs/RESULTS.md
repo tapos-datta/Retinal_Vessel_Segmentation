@@ -2,7 +2,7 @@
 
 This document summarizes all confirmed and exploratory findings of the U²-Net-E `v2` study. All training losses and evaluation metrics are computed **strictly inside the FOV mask** at native image resolution, using the **fused output (`d0`)**, 8-fold TTA (unless noted), Gaussian sliding-window blending, and a fixed `0.5` probability threshold.
 
-See also: [METHODS.md](METHODS.md) for the model and variants, [PROTOCOL.md](PROTOCOL.md) for the evaluation protocol and the pre-registered decision rules, [DATA.md](DATA.md) for dataset provenance and preparation, and [REPRODUCIBILITY.md](REPRODUCIBILITY.md) for the commands that produce every number below.
+See also: [METHODS.md](METHODS.md) for the model and variants, [PROTOCOL.md](PROTOCOL.md) for the evaluation protocol and the pre-specified decision rules, [DATA.md](DATA.md) for dataset provenance and preparation, and [REPRODUCIBILITY.md](REPRODUCIBILITY.md) for the commands that produce every number below.
 
 ---
 
@@ -68,7 +68,7 @@ Frozen `all` models, tested once on each dataset under a rule fixed on 2026-11-2
 
 *p*: two-sided Wilcoxon on per-image 3-seed means against `rgb`.
 
-* **Q1, `hybrid_weber`'s external gain: no difference.** +0.0047 and +0.0003, both inside the pre-registered ±0.005 band. The FIVES gain (thicker predicted vessels, §3B) does not carry over to datasets with training-like label widths.
+* **Q1, `hybrid_weber`'s external gain: no difference.** +0.0047 and +0.0003, both inside the pre-specified ±0.005 band. The FIVES gain (thicker predicted vessels, §3B) does not carry over to datasets with training-like label widths.
 * **Q2, `hybrid`'s FIVES loss, labels or images: mixed.** It beats `rgb` on RAV and is slightly below on Fundus-AVSeg, short of the 0.01 that would have pointed to the images.
 * **Reported, not deciding.** On Fundus-AVSeg the order holds in every condition and quality group, with `rgb` ahead on AMD. On RAV the enhanced models gain most on older and lower-quality cameras (`hybrid` +0.014 to +0.024 on TRC-50EX, Triton and the analog TRC-50VT) and lose on the 3D OCT-1000 models (36 images).
 * **Caveats.** RAV labels were made by correcting a model trained on public datasets; seed-to-seed spread (sd 0.002–0.007) is the size of most differences.
@@ -129,7 +129,7 @@ Dice lost from each model's own original images, at the two levels the stage 6/6
   * `hybrid_weber` has the highest `width_ratio` (**0.724** vs. `rgb` 0.690) and pixel sensitivity (**0.680** vs. 0.664), while its `cl_recall` (**0.733**) stays slightly *below* `rgb` (0.739). Thus, `hybrid_weber` gains on FIVES primarily by predicting thicker strokes that better match FIVES's wider labels, rather than superior vessel detection.
 
 ### C. Stage 6 Ablation & Stage 6b Confirmation (`hybrid_weber`, 3 Seeds)
-Replacing `hybrid`'s per-patch min-max with multi-scale Weber normalization (`hybrid_weber`) met all three pre-registered Stage 6b rules:
+Replacing `hybrid`'s per-patch min-max with multi-scale Weber normalization (`hybrid_weber`) met all three pre-specified Stage 6b rules:
 * **C1 (FIVES 3-seed mean ≥ `rgb`):** `0.7815` vs `0.7706` (above `rgb` in seeds 1 & 3, below in seed 2: `0.7709` vs `0.7872`) — **Met**.
 * **C2 (LODO 3-seed mean ≥ `rgb`):** `0.7894` vs `0.7851` (below `rgb` in seed 1: `0.7817` vs `0.7869`) — **Met**.
 * **C3 (Degradation robustness within +0.010 of `hybrid`):** `disc_32` −0.0140, `fives` −0.0105 — **Met**.
