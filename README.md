@@ -3,7 +3,7 @@
 A controlled benchmark and diagnostic study evaluating whether a learnable image-enhancement front-end improves retinal vessel segmentation across unseen datasets and external clinical cohorts.
 
 > **Looking for the original `v1` prototype or CoreML iOS app?**  
-> The initial prototype (`epoch 3834`, 80/10/10 split) is preserved on the [`v1-legacy`](../../tree/v1-legacy) branch (tag `v1.0`), which also backs the [RetinalVesselSegDemo](https://github.com/tapos-datta/RetinalVesselSegDemo) iOS CoreML demo.
+> The initial prototype (`epoch 3834`, 80/10/10 split) is preserved on the [`v1-legacy`](https://github.com/tapos-datta/Retinal_Vessel_Segmentation/tree/v1-legacy) branch (tag `v1.0`), which also backs the [RetinalVesselSegDemo](https://github.com/tapos-datta/RetinalVesselSegDemo) iOS CoreML demo.
 
 **Documentation:** [Methods](docs/METHODS.md) · [Protocol & pre-registered rules](docs/PROTOCOL.md) · [Results](docs/RESULTS.md) · [Data](docs/DATA.md) · [Weights](docs/WEIGHTS.md) · [Reproducibility](docs/REPRODUCIBILITY.md)
 
@@ -94,10 +94,10 @@ For full reproduction commands (all stages, diagnostics, and figure scripts), se
 u2nete/              model code: U²-Net-lite backbone and the enhancement front-ends
 configs/variants/    one JSON per variant; a variant is a config, not a code branch
 splits/              LODO, cv5, legacy and all splits (fixed split seed 0)
-data/pool/           metadata.csv only; images are not distributed
+data/                metadata.csv and MANIFEST.sha256 per dataset; images are not distributed
 results/             per-image CSVs and summary tables for every test
 figures/             generated figures with their captions and the values behind them
-docs/                METHODS, PROTOCOL, RESULTS, DATA, REPRODUCIBILITY
+docs/                METHODS, PROTOCOL, RESULTS, DATA, WEIGHTS, REPRODUCIBILITY
 *.py                 training, evaluation, diagnostics and figure scripts
 ```
 

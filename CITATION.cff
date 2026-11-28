@@ -18,7 +18,12 @@ abstract: >-
   and loses on the external set; diagnostic tests separate a shared
   labelling-convention effect from the module's own deficit, and a multi-scale
   Weber normalization removes that deficit without reliably surpassing no
-  enhancement. Every decision stage was preceded by a written pass mark.
+  enhancement. A final, once-only test on two independent external datasets,
+  RAV (206 images) and Fundus-AVSeg (100 images), finds the Weber model level
+  with no enhancement. Two width tests show that vessel stroke width alone
+  moves Dice by up to 0.045 on FIVES, and that a width-conditioned model does
+  not beat a simple post-hoc dilation or erosion chosen on five images. Every
+  decision stage was preceded by a written pass mark.
 keywords:
   - retinal vessel segmentation
   - domain generalization
@@ -28,6 +33,8 @@ keywords:
   - Weber contrast
   - U-Net
   - FIVES
+  - RAV
+  - Fundus-AVSeg
 license: Apache-2.0
-version: "2.0.0"
-date-released: "2026-11-14"
+version: "2.1.0"
+date-released: "2026-11-28"
