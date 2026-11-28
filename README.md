@@ -18,7 +18,7 @@ A controlled benchmark and diagnostic study evaluating whether a learnable image
 3. **Nothing available before the external test predicted it.**  
    Three substitutes were tried and all three pointed the wrong way: LODO testing, calibrated degradation (whose model ranking is the *reverse* of FIVES), and input-distribution alignment—under `hybrid` the FIVES background distribution sits *among* the training datasets, the closest alignment of any representation tested, and `hybrid` is still the worst model on FIVES.
 4. **Multi-scale Weber normalization (`hybrid_weber`) closes the external deficit without reliably surpassing `rgb`.**  
-   Replacing per-patch min-max with multi-scale Weber normalization raises FIVES Dice to **0.7815** (vs. `rgb` **0.7706**) and LODO Dice to **0.7894** (vs. `rgb` **0.7851**), meeting all pre-registered confirmation rules (C1–C3). Paired per-image tests qualify this: the FIVES direction reverses in seed 2 (`p = 6e-41`), and the 3-seed LODO per-image median difference vs. `rgb` is `-0.0015` (`p = 0.66`). Its LODO parity rests on three STARE images where `rgb` partly fails, its FIVES advantage grows with image brightness so the darkest quarter is still lost, and the mechanism is a **thicker predicted vessel rather than better detection**. Because FIVES informed the design, `hybrid_weber` requires validation on a fresh external cohort.
+   Replacing per-patch min-max with multi-scale Weber normalization raises FIVES Dice to **0.7815** (vs. `rgb` **0.7706**) and LODO Dice to **0.7894** (vs. `rgb` **0.7851**), meeting all pre-registered confirmation rules (C1–C3). Paired per-image tests qualify this: the FIVES direction reverses in seed 2 (`p = 6e-41`), and the 3-seed LODO per-image median difference vs. `rgb` is `-0.0015` (`p = 0.66`). Its LODO parity rests on three STARE images where `rgb` partly fails, its FIVES advantage grows with image brightness so the darkest quarter is still lost, and the mechanism is a **thicker predicted vessel rather than better detection**. Because FIVES informed the design, it was then tested once on two independent cohorts (below), where the gain did not replicate.
 
 | Variant | LODO Mean (3 seeds) | External FIVES (3 seeds) | Calibrated Degradation (`fives` Δ) |
 | :--- | :---: | :---: | :---: |
@@ -28,7 +28,21 @@ A controlled benchmark and diagnostic study evaluating whether a learnable image
 | **`rgb`** *(no enhancement)* | 0.7851 | 0.7706 | −0.0395 |
 | **`clahe`** *(classic CLAHE)* | 0.7791 | 0.7706 | −0.0329 |
 
-*Full per-dataset tables, diagnostics, hypotheses (H1–H10), and limitations: see [docs/RESULTS.md](docs/RESULTS.md).*
+5. **On independent external data the gain does not replicate, and enhancement helps only on some datasets.**  
+   The frozen models were tested once, under a rule fixed beforehand, on **RAV** (206 images, 9 Topcon cameras) and **Fundus-AVSeg** (100 images), both labelled at vessel widths close to the training data. `hybrid_weber` is level with `rgb` (+0.0047 and +0.0003; the pre-registered band for "no difference" is ±0.005). `hybrid` gains on RAV (+0.0087) and loses slightly on Fundus-AVSeg (−0.0039). On RAV every enhanced model beats `rgb`, most on older cameras; on Fundus-AVSeg none does.
+
+| Variant | RAV (206, 3 seeds) | Fundus-AVSeg (100, 3 seeds) |
+| :--- | :---: | :---: |
+| `hybrid` | **0.8439** | 0.8966 |
+| `enh3` | 0.8425 | 0.8988 |
+| `hybrid_weber` | 0.8399 | **0.9007** |
+| `clahe` | 0.8385 | 0.8926 |
+| `rgb` | 0.8352 | 0.9005 |
+
+6. **Stroke width moves cross-dataset Dice more than any front-end does, and a five-image fix handles it.**  
+   Dilating or eroding a frozen model's prediction by one or two pixels changes Dice by +0.032 to +0.045 on FIVES (labels drawn wide) and +0.022 to +0.032 on CHASE_DB1 (labels drawn thin). Choosing that change on five labelled target images recovers 95–102% of the best possible gain, and after it `hybrid_weber`'s FIVES lead over `rgb` falls from +0.011 to +0.003 (width test W0). A width-conditioned model (`rgb_wcond`, FiLM on the decoder) learns to follow a requested width but does not beat the five-image fix (−0.060 on LODO, −0.024 on FIVES; width test W1, pre-registered, fail).
+
+*Full per-dataset tables, diagnostics, hypotheses (H1–H11), and limitations: see [docs/RESULTS.md](docs/RESULTS.md).*
 
 ---
 
@@ -105,7 +119,7 @@ Raw images and `.pt` checkpoints are not in Git; only `data/pool/metadata.csv`, 
 
 ## Limitations in Brief
 
-- **One external dataset.** "External" means FIVES: one clinic, one camera. FIVES also informed the design of `EnhancementV3` and the stage 6 ablation, so FIVES results after stage 3 are exploratory and `hybrid_weber` has not been tested on a truly independent cohort.
+- **Few external datasets.** FIVES (one clinic, one camera) informed the design of `EnhancementV3` and the stage 6 ablation, so FIVES results after stage 3 are exploratory. RAV and Fundus-AVSeg are independent but small (206 and 100 images); RAV labels were made by correcting a model's output and its cameras are all Topcon; FOV masks for both were estimated.
 - **Small training pool.** 113 images from four public datasets; DRIVE and STARE contribute 20 each.
 - **Seed variability.** Three seeds support the pre-registered mean checks, but seed 2's FIVES reversal shows run-to-run variance is not negligible.
 - **No clinical claim.** These are benchmark and public-dataset segmentation metrics. Nothing here establishes clinical performance.

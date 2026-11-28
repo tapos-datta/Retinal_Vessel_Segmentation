@@ -89,6 +89,9 @@ python stage6b_summary.py
 | `where_weber_wins.py` | Exploratory image-property correlations for `hybrid_weber` vs. `rgb` | `results/where_weber_wins/` |
 | `fives_factors.py` | 10 image-property measurements on FIVES | `results/fives_factors/` |
 | `fives_brightness_test.py` | Brightness-equalized FIVES test (200 images) | `results/fives_brightness/` |
+| `stage7_summary.py` | Stage 7 decision and breakdowns on RAV and Fundus-AVSeg | `results/stage7/` |
+| `width_w0_test.py` | Post-hoc width change (erode/dilate by k px), oracle and 5-image calibration | `results/width_w0/` |
+| `width_w1_test.py` | Width-conditioned model `rgb_wcond` at nine requested widths; decision P, R1–R3 | `results/width_w1/` |
 
 ---
 
@@ -111,6 +114,7 @@ python prediction_figure.py --typical --device cpu              # one typical im
 python results_charts.py        # LODO vs FIVES, the headline chart   -> figures/report/
 python degradation_figure.py    # Dice at every degradation level     -> figures/report/
 python label_style_figure.py    # labelled and predicted vessel width -> figures/report/
+python width_figures.py         # width tests W0 and W1                 -> figures/report/
 python dataset_gap_final.py     # background-intensity alignment      -> figures/dataset_gap_final/
 python edge_profile.py --checkpoint <run>/best.pt --out figures/<name>
 ```

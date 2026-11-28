@@ -19,10 +19,15 @@ the code only. Terms change, so check the current page rather than relying on th
 | **CHASE_DB1** | 28 | Child Heart and Health Study in England, Fraz et al., 2012 | public download; research use |
 | **HRF** | 45 | High-Resolution Fundus database, Budai et al., 2013 | public download; research use with citation |
 | **FIVES** (external) | 792 of 800 | Fundus Image Vessel Segmentation dataset, Jin et al., *Scientific Data*, 2022 | public repository; CC licence stated by the authors |
+| **RAV** (independent external, stage 7) | 206 | Rotterdam Artery-Vein Segmentation dataset, Erasmus MC; cite Vargas Quiros et al., *Transl Vis Sci Technol* 14(7):19, 2025 | public repository (DataverseNL, doi:10.34894/9OIMWY); CC BY-NC 4.0 |
+| **Fundus-AVSeg** (independent external, stage 7) | 100 | Deng et al., *Scientific Data* 12:1298, 2025 | public download; terms stated by the authors |
 
-Two further datasets would have provided a second external test and could not be obtained during
-the study: **IOSTAR** (the download page reported a fault and asks users to e-mail the authors) and
-**DR HAGIS** (the page did not load).
+RAV and Fundus-AVSeg are artery-vein datasets; their artery, vein, unknown and crossing labels are
+merged into one vessel mask (`prepare_data.py --layout rav|avseg`), and their FOV masks are
+estimated from the image. RAV labels were made by correcting the output of a vessel segmentation
+model trained on public datasets. Two other candidates could not be obtained during the study:
+**IOSTAR** (the download page reported a fault and asks users to e-mail the authors) and **DR HAGIS**
+(the page did not load).
 
 ---
 

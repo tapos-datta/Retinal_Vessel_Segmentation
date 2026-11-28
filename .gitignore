@@ -9,6 +9,12 @@ data/pool/*
 data/external_FIVES/*
 !data/external_FIVES/metadata.csv
 !data/external_FIVES/MANIFEST.sha256
+!data/external_RAV/
+data/external_RAV/*
+!data/external_RAV/metadata.csv
+!data/external_AVSEG/
+data/external_AVSEG/*
+!data/external_AVSEG/metadata.csv
 
 # ---------------------------------------------------------------- model weights and scratch runs
 runs/**/*.pt
@@ -48,12 +54,13 @@ dist/
 *.swp
 
 # ---------------------------------------------------------------- internal working files (kept local)
-# Running state, decision log and manuscript drafts. The published documentation
+# Running state, decision log and manuscript drafts (root only: docs/PROTOCOL.md is the public summary). The published documentation
 # in docs/ is generated from these; the sources themselves are not public.
-REPORT.md
-REPORT_stage6b_update.md
-PROTOCOL.md
-WRITING_PLAN.md
+/REPORT.md
+/REPORT_stage6b_update.md
+/PROTOCOL.md
+/WRITING_PLAN.md
+/PROTOCOL_PART2.md
 # the LaTeX project at the repository root; the leading slash keeps figures/report/
 /report/
 

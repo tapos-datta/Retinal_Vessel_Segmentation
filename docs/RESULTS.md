@@ -54,6 +54,51 @@ See also: [METHODS.md](METHODS.md) for the model and variants, [PROTOCOL.md](PRO
 
 ---
 
+### C. Independent External Test: RAV and Fundus-AVSeg (Stage 7, 3 Seeds)
+
+Frozen `all` models, tested once on each dataset under a rule fixed on 2026-11-26 before any run. Neither dataset was used to design, select or tune anything. Artery, vein, unknown and crossing labels are merged into one vessel mask; FOV masks are estimated from the image. Both datasets draw vessels at widths close to the training data (width / FOV diameter 4.4 and 4.8 ×10⁻³; FIVES 6.1).
+
+| Variant | RAV (206) | − `rgb` | *p* | Fundus-AVSeg (100) | − `rgb` | *p* |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `rgb` | 0.8352 | | | 0.9005 | | |
+| `hybrid` | **0.8439** | +0.0087 | $8\times 10^{-12}$ | 0.8966 | −0.0039 | 0.003 |
+| `clahe` | 0.8385 | +0.0033 | 0.003 | 0.8926 | −0.0078 | $1\times 10^{-8}$ |
+| `enh3` | 0.8425 | +0.0073 | $1\times 10^{-13}$ | 0.8988 | −0.0017 | 0.10 |
+| `hybrid_weber` | 0.8399 | +0.0047 | $4\times 10^{-5}$ | **0.9007** | +0.0003 | 0.95 |
+
+*p*: two-sided Wilcoxon on per-image 3-seed means against `rgb`.
+
+* **Q1, `hybrid_weber`'s external gain: no difference.** +0.0047 and +0.0003, both inside the pre-registered ±0.005 band. The FIVES gain (thicker predicted vessels, §3B) does not carry over to datasets with training-like label widths.
+* **Q2, `hybrid`'s FIVES loss, labels or images: mixed.** It beats `rgb` on RAV and is slightly below on Fundus-AVSeg, short of the 0.01 that would have pointed to the images.
+* **Reported, not deciding.** On Fundus-AVSeg the order holds in every condition and quality group, with `rgb` ahead on AMD. On RAV the enhanced models gain most on older and lower-quality cameras (`hybrid` +0.014 to +0.024 on TRC-50EX, Triton and the analog TRC-50VT) and lose on the 3D OCT-1000 models (36 images).
+* **Caveats.** RAV labels were made by correcting a model trained on public datasets; seed-to-seed spread (sd 0.002–0.007) is the size of most differences.
+
+### D. Width Tests W0 and W1 (`width_w0_test.py`, `width_w1_test.py`, No TTA, 3 Seeds)
+
+**W0: post-hoc width change.** Each frozen model's binary prediction is eroded (k < 0) or dilated (k > 0) by a disc of radius |k| px at original resolution. Rule fixed 2026-11-27 before any result.
+
+| Dataset | Best k | Oracle gain (5 variants) | Gain with k chosen on 5 images |
+| :--- | :---: | :---: | :---: |
+| FIVES | +1 / +2 | +0.032 to +0.045 | +0.030 to +0.044 (95–102%) |
+| CHASE_DB1 | −1 | +0.022 to +0.032 | the same |
+| STARE | 0 | 0 to +0.009 | −0.006 to +0.004 |
+| DRIVE, HRF, RAV, Fundus-AVSeg | 0 | 0 | −0.004 to +0.001 |
+
+`hybrid_weber` − `rgb` on FIVES falls from +0.0111 to +0.0031 once each model's width is calibrated, so its FIVES gain is a width effect; `hybrid` stays 0.022 below `rgb`, so most of its loss is not.
+
+**W1: width-conditioned model.** `rgb_wcond` is the `rgb` recipe plus FiLM on the five decoder stages, driven by the target label width w (relative to the FOV diameter); training labels are redrawn at a random width factor (0.6–1.6). 15 runs. Rule fixed 2026-11-27 before training.
+
+| Dataset | `rgb` post-hoc (5 img) | `rgb_wcond`, w from 5 img | Difference |
+| :--- | :---: | :---: | :---: |
+| CHASE_DB1 | 0.8020 | 0.6841 | −0.1179 |
+| DRIVE | 0.8039 | 0.7991 | −0.0048 |
+| HRF | 0.7649 | 0.6823 | −0.0827 |
+| STARE | 0.7549 | 0.7187 | −0.0362 |
+| FIVES | 0.8077 | 0.7841 | −0.0236 |
+
+* **Fail.** The conditioning is learned (predicted width rises with w, Spearman ρ = 1.000 in every seed), but R1 is −0.060 on LODO and −0.024 on FIVES. Post-hoc width calibration on five images is the recommended method.
+* **Exploratory reading.** On unseen datasets a given w does not produce the width it should (CHASE_DB1: labels 5.4, Dice-best w 2; HRF: labels 2.1, best 4–5). A likely, untested cause: w is relative to eye size, while the network sees fixed-size pixel patches without scale normalization.
+
 ## 3. Diagnostic Findings: Why `hybrid` Lost & How `hybrid_weber` Works
 
 ### A. Calibrated Degradation Test (`degradation_test.py`, No TTA, 3 Seeds)
@@ -139,20 +184,21 @@ The module was designed to make the datasets look alike to the network. The data
 
 ---
 
-## 4. Hypotheses Summary (H1–H10)
+## 4. Hypotheses Summary (H1–H11)
 
 | # | Hypothesis | Verdict |
 | :--- | :--- | :--- |
-| **H1** | Learned enhancement (`hybrid`) beats `rgb` on unseen datasets (LODO) | **Supported on LODO** (+0.016, $p = 8.5\times 10^{-5}$); **reversed on FIVES** (−0.030) |
+| **H1** | Learned enhancement (`hybrid`) beats `rgb` on unseen datasets (LODO) | **Supported on LODO** (+0.016, $p = 8.5\times 10^{-5}$); **reversed on FIVES** (−0.030); RAV +0.0087, Fundus-AVSeg −0.0039 |
 | **H2** | `hybrid` beats classic CLAHE | **Supported on LODO** (+0.017, $p = 1.1\times 10^{-16}$); **reversed on FIVES** (−0.030) |
 | **H3** | Classic CLAHE helps over `rgb` | **Not supported** (LODO −0.001, $p = 0.87$; FIVES 0.000, $p = 0.33$) |
 | **H4** | FOV-diameter scale normalization improves generalization | **Rejected** (−0.030; HRF −0.052) |
 | **H5** | Domain-randomization augmentation improves generalization | **Rejected overall** (−0.005) |
 | **H6** | `EnhancementV2` + consistency beats original in scale-normalized recipe | **Not supported** |
-| **H7** | `hybrid` gain holds on external FIVES | **Rejected** (−0.030 vs. `rgb` and `clahe`, $p = 1.4\times 10^{-58}$) |
+| **H7** | `hybrid` gain holds on external FIVES | **Rejected** (−0.030 vs. `rgb` and `clahe`, $p = 1.4\times 10^{-58}$); on RAV and Fundus-AVSeg **mixed** |
 | **H8** | FIVES gap is a labelling-style effect | **Partly** (all models predict ~30% thinner; `hybrid` also misses vessels) |
 | **H9** | Dark-FIVES image properties explain `hybrid`'s loss | **Rejected** (`hybrid` leads `rgb` +0.035 under calibrated degradation) |
 | **H10** | `hybrid_weber` matches/exceeds `rgb` on LODO & FIVES and keeps robustness | **Met C1–C3 on 3-seed means**, but **qualified by paired tests** (LODO median −0.0015, $p = 0.66$; FIVES seed 2 reverses; FIVES used in design) |
+| **H11** | `hybrid_weber`'s external gain replicates on independent data | **Not supported** (RAV +0.0047, Fundus-AVSeg +0.0003: no difference) |
 
 ---
 
@@ -160,10 +206,10 @@ The module was designed to make the datasets look alike to the network. The data
 
 | Limitation | Effect | What was done |
 | :--- | :--- | :--- |
-| **One external dataset** | "External" means one clinic and one camera | stated with every claim; IOSTAR and DR HAGIS could not be obtained (see [DATA.md](DATA.md)) |
+| **Few external datasets** | FIVES is one clinic and camera; RAV (all Topcon, model-assisted labels) and Fundus-AVSeg are small | independent test on RAV and Fundus-AVSeg added (stage 7); IOSTAR and DR HAGIS could not be obtained (see [DATA.md](DATA.md)) |
 | **FIVES informed later designs** | FIVES results after stage 3 are not independent | labelled exploratory; the final design was confirmed under a rule written before the runs |
 | **113 training images, 4 datasets** | limited diversity; DRIVE and STARE have 20 images each | LODO and cv5 test every image; paired tests |
-| **`hybrid_weber`'s margins sit inside the seed spread** | its parity with `rgb` is not reproducible run to run | paired per-image tests run and reported; the claim is "removes the deficit", never "beats" |
+| **`hybrid_weber`'s margins sit inside the seed spread** | its parity with `rgb` is not reproducible run to run | paired per-image tests run and reported; independent test shows no difference (stage 7); the claim is "removes the FIVES deficit", never "beats" |
 | **One seed in stages 1, 1b and 6** | seed noise not captured by image-level *p* values | key comparisons repeated with 3 seeds (stages 2, 4b, 6b) |
 | **Automatic FOV masks; HRF masks reach the image frame** | a little non-retina area is scored in all 45 HRF images | found by the FOV-edge diagnostic; affects every variant equally, and stated wherever an HRF number is quoted |
 | **DRIVE test images come from its training split** | not comparable with published DRIVE results | stated; adding the official 20 test images is open work |
@@ -178,7 +224,10 @@ Each folder holds the figure, its caption, and the values behind it.
 
 | Path | What it shows |
 | :--- | :--- |
-| `figures/report/results_lodo_vs_fives.png` | **Headline chart.** LODO and FIVES side by side, five variants in the same order; the orders of merit are reversed, and the seed dots show which margins survive |
+| `figures/report/width_w0.png` | Width test W0: Dice change against a post-hoc erosion or dilation of k px, per dataset and variant |
+| `figures/report/width_w1.png` | Width test W1: `rgb_wcond` Dice at nine requested widths against `rgb` with five-image post-hoc calibration |
+| `figures/report/results_lodo_vs_external.png` | **Headline chart.** LODO, FIVES, RAV and Fundus-AVSeg in a 2 × 2 grid, five variants in the same order, equal Dice span per panel; the order of merit changes from panel to panel |
+| `figures/report/results_lodo_vs_fives.png` | Earlier headline chart. LODO and FIVES side by side, five variants in the same order; the orders of merit are reversed, and the seed dots show which margins survive |
 | `figures/predictions/typical/` | What each model segments on a typical image per dataset, chosen by a rule fixed before drawing (TP green, FP red, FN blue) |
 | `figures/enhancement_final/` | What `hybrid` and `hybrid_weber` do to the image, one row per dataset plus a dark FIVES image |
 | `figures/report/degradation_robustness.png` | Dice at every degradation level for the five variants, with example degraded images |
